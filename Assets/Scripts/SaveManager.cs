@@ -103,7 +103,11 @@ public class SaveManager : MonoBehaviour
         return 
 @$"{game.DisplayName}
 {final_sep}
-{GetPlaytimeString(game.TotalPlaytime)}";
+{GetPlaytimeString(game.TotalPlaytime)}
+
+{(game.Note != 0 ? $"You rated this game {Plural((game.Note-1)/2f, "star")}.": "You didn't rate this game yet.")}
+Personal Notes:
+  {(string.IsNullOrEmpty(game.PersonalNotes) ? "No personal notes yet." : game.PersonalNotes)}";
     }
 
     public static string GetPlaytimeString(float PlaytimeSeconds)
@@ -174,4 +178,14 @@ public struct GameStruct
     public string DisplayName;
 
     public float TotalPlaytime;
+    
+    public int Note
+    {
+        readonly get => m_Note;
+        set => m_Note = Mathf.Clamp(value, 0, 11);
+    }
+
+    public string PersonalNotes;
+
+    private int m_Note; 
 }
