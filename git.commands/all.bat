@@ -6,7 +6,7 @@ echo Adding all
 git add .
 
 echo Commiting
-git commit -m .
+git commit -m '.'
 
 echo Pushing
 git push
