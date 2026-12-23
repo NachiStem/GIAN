@@ -3,12 +3,24 @@ import os
 import tkinter as tk
 from tkinter import font
 import webbrowser
+import requests
+from pathlib import Path
+import zipfile
+import io
+
+def clear_console():
+    if sys.platform == 'win32':
+        os.system('cls')
+    else:
+        os.system('clear')
 
 def GetProjectDir():
     if hasattr(sys, "frozen"):
         return os.path.dirname(sys.executable)
     else:
         return os.path.dirname(__file__)
+
+proj_dir = GetProjectDir()
 
 
 ###### TKINTER STUFF ######
@@ -100,3 +112,81 @@ class SimpleMessageWin(tk.Tk):
         Leave()
 
         return label
+
+
+token = None
+def GetAvailableAssets():
+    owner = "NachiStem"
+    repo = "GIAN"
+
+    headers = {
+        "Accept": "application/vnd.github+json"
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    latest = requests.get(
+        f"https://api.github.com/repos/{owner}/{repo}/releases/latest",
+        headers=headers,
+        allow_redirects=True
+    )
+
+    available_assets = latest.json()["assets"]
+    final = {}
+    for asset in available_assets:
+        final[asset["name"]] = asset["id"]
+
+    return final
+
+def InstallGitRelease(asset_id) -> tuple[str, int]: 
+    owner = "NachiStem"
+    repo = "GIAN"
+
+    print(f"Installing {owner}/{repo}")
+
+    headers = {
+        "Accept": "application/vnd.github+json"
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    r = requests.get(
+        f"https://api.github.com/repos/{owner}/{repo}/releases/assets/{asset_id}",
+        headers=headers,
+        allow_redirects=True
+    )
+
+    if r.status_code == 404:
+        return ("Asset not found", r.status_code)
+
+    print(r.json()['browser_download_url'])
+
+    # webbrowser.open(r.json()['browser_download_url'])
+
+    download = requests.get(
+        r.json()['browser_download_url'],
+        headers=headers
+    )
+
+    try:
+        download.raise_for_status()
+    except Exception as e:
+        print(f"{e.__class__.__name__} {download.status_code}")
+        return (str(e), download.status_code)
+
+    output = Path(proj_dir + "\\" + repo)
+    print(f"Installing at '{output}'")
+    output.mkdir(exist_ok=True)
+
+    with zipfile.ZipFile(io.BytesIO(download.content)) as zip:
+        zip.extractall(output)
+
+    print(f"Success (Status: {download.status_code})")
+    return ("Success", download.status_code)
+
+
+
+# if __name__ == "__main__":
+#     clear_console()
+#     print("Wtf are you doing")
+#     from updater import *
