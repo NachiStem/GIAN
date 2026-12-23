@@ -49,7 +49,7 @@ public class Menu : MonoBehaviour
             }
             GameInfoText.text = SaveManager.GetGameInfo(Selected.game);
             BlackScreen.gameObject.SetActive(true);
-            BSAlphaGoal = 0.5f;
+            BSAlphaGoal = 0.7f;
             GITAlphaGoal = 1f;
             BlackScreen.color = new(0, 0, 0, 0);
             BlackScreen.transform.SetAsLastSibling();

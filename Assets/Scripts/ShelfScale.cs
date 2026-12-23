@@ -35,7 +35,7 @@ public class ShelfScale : MonoBehaviour
         Vector3 mid = ScreenMiddle();
         img.rectTransform.sizeDelta = Menu.ScaleVector(InitialRect.size);
         img.rectTransform.position = new Vector3(Menu.ScaleForWidth(InitialRect.x) + mid.x, Menu.GetShelfY(ShelfIndexY));
-        print($"Changed {img.rectTransform.position.y}");
+        // print($"Changed {img.rectTransform.position.y}");
     }
 
     Vector3 ScreenMiddle()
