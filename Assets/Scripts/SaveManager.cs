@@ -98,7 +98,7 @@ public class SaveManager : MonoBehaviour
     {
         string sep = "-";
         string final_sep = "";
-        for(int i = 0; i < game.DisplayName.Length; i++)
+        for(int i = 0; i < game.DisplayName.Length*1.5f; i++)
             final_sep += sep;
         return 
 @$"{game.DisplayName}

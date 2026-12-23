@@ -18,7 +18,8 @@ public class Menu : MonoBehaviour
     /// Note that this is based on 1920x1080p resolution.<br></br>
     /// Use <see cref="ScaleForWidth(float)"/> or <see cref="ScaleForHeight(float)"/> to get the correct one for current resolution.
     /// </summary>
-    private const float BoxSep = 100;
+    private const float BoxSep = 50;
+    private const float BoxSepY = 80;
     
     /// <summary>
     /// Note that this is based on 1920x1080p resolution.<br></br>
@@ -96,7 +97,7 @@ public class Menu : MonoBehaviour
             newbox.game = game;
             newbox.SetSizeX(BoxSizeX);
             Vector2 size = newbox.UnwakenRectTransform.rect.size;
-            newbox.rectTransform.position = new((size.x+BoxSep)*(i % 5 + 1), 1080f - (size.y+BoxSep) * (i/5 + 1));
+            newbox.rectTransform.position = new((size.x+BoxSep)*(i % 6 + 1), 1080f - (size.y+BoxSepY) * (i/6 + 1));
             newbox.InitialPos = newbox.rectTransform.position;
             newbox.transform.SetParent(UICanvas.transform);
             i++;
@@ -168,7 +169,7 @@ public class Menu : MonoBehaviour
 
     public static float GetInitialBoxY(int i)
     {
-        return 1080f - (GameBox.GetSizeY(BoxSizeX)+BoxSep) * (i/5 + 1);
+        return 1080f - (GameBox.GetSizeY(BoxSizeX)+BoxSepY) * (i/5 + 1);
     }
 
     public static float GetShelfY(int i)

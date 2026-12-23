@@ -137,6 +137,7 @@ public class GameBox : MonoBehaviour
         if(OpenValue != OpenValueGoal)
             RunAnim();
         Cover.localScale = new((1-OpenValue-0.5f)/0.5f, 1);
+        CoverImage.rectTransform.localScale = new(0.95f, 0.95f);
         Cover.localPosition = new(-ThicknessSize.x, 0);
         if(OpenValue > 0.5f)
             CoverImage.gameObject.SetActive(false);
