@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using System.IO;
-using System.Reflection.Metadata.Ecma335;
 [RequireComponent(typeof(SpriteRenderer))]
 [RequireComponent(typeof(RectTransform))]
 [RequireComponent(typeof(Image))]
@@ -21,7 +20,6 @@ public class GameBox : MonoBehaviour
     #pragma warning disable UAC1001
     public GameStruct game;
     #pragma warning restore UAC1001
-
     public float OpenValue = 0f;
 
     public const float ThicknessRatio = 0.25f;

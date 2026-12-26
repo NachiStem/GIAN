@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class SaveManager : MonoBehaviour
@@ -39,9 +40,11 @@ public class SaveManager : MonoBehaviour
     {
         try
         {
+            print(LoadedSave.ConvertToString());
             CreateSaveFileIfDoesntExist();
             string content = JsonConvert.SerializeObject(LoadedSave, Formatting.Indented);
             File.WriteAllText(FilePath, content);
+            print("Save success");
         } catch(IOException e)
         {
             print($"Failed to save. Delaying. {e}");
@@ -91,10 +94,10 @@ public class SaveManager : MonoBehaviour
     void OnApplicationQuit()
     {
         Save();
-        print("Saved!");
+        // print("Saved!");
     }
 
-    public static string GetGameInfo(GameStruct game)
+    public static string GetGameInfo(GameStruct game, bool IgnorePersonalNotes = false)
     {
         string sep = "-";
         string final_sep = "";
@@ -107,7 +110,7 @@ public class SaveManager : MonoBehaviour
 
 {(game.Note != 0 ? $"You rated this game {Plural((game.Note-1)/2f, "star")}.": "You didn't rate this game yet.")}
 Personal Notes:
-  {(string.IsNullOrEmpty(game.PersonalNotes) ? "No personal notes yet." : game.PersonalNotes)}";
+  {(IgnorePersonalNotes ? "" : (string.IsNullOrEmpty(game.PersonalNotes) ? "No personal notes yet." : '"' + game.PersonalNotes + '"'))}";
     }
 
     public static string GetPlaytimeString(float PlaytimeSeconds)
@@ -169,9 +172,25 @@ public struct SaveStruct
     {
         games = new()
     };
+
+    public string ConvertToString()
+    {
+        string final = "";
+        bool isfirst = true;
+        foreach(GameStruct game in games)
+        {
+            if(isfirst)
+                isfirst = false;
+            else
+                final += "\n";
+            final += $"{game.DisplayName}'s personal notes: {game.PersonalNotes}";
+        }
+
+        return final;
+    }
 }
 
-public struct GameStruct
+public class GameStruct
 {
     public string CoverImagePath;
     public string DiskImagePath;
@@ -181,11 +200,11 @@ public struct GameStruct
     
     public int Note
     {
-        readonly get => m_Note;
+        get => m_Note;
         set => m_Note = Mathf.Clamp(value, 0, 11);
     }
 
     public string PersonalNotes;
 
-    private int m_Note; 
+    private int m_Note;
 }

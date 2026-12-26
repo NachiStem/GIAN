@@ -29,7 +29,7 @@ public class CursorManager : MonoBehaviour
     // {
     //     current = rest;
     // }
-
+    
     void Update()
     {
         #if !UNITY_EDITOR // I remove it for debugging since it spams warnings for some reason, saying the texture is wrong even it's working.
