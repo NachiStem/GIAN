@@ -1,4 +1,5 @@
 using TMPro;
+using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -11,12 +12,14 @@ public class Menu : MonoBehaviour
     [SerializeField] private TMP_InputField PersonalNotesInput;
     [SerializeField] private Button EditNotesButton;
     [SerializeField] private TMP_Text ENBText;
+    [SerializeField] private Button DoneButton;
+    [SerializeField] private StarsController stars;
+    public bool EditingNotes { get; private protected set; } = false;
     private Vector3 ENBInitialSize;
     private float BSAlphaGoal = 0;
     private float GITAlphaGoal = 0;
     public static GameObject UICanvas { get; private protected set; }
     public static Menu main;
-    public static bool CanGoBack { get; private protected set;} = true;
 
     public const float GameBoxLerpT = 0.05f;
     
@@ -54,7 +57,7 @@ public class Menu : MonoBehaviour
                 GITAlphaGoal = 0;
                 return;
             }
-            GameInfoText.text = SaveManager.GetGameInfo(Selected.game);
+            SetText();
             BlackScreen.gameObject.SetActive(true);
             BSAlphaGoal = 0.7f;
             GITAlphaGoal = 1f;
@@ -117,20 +120,29 @@ public class Menu : MonoBehaviour
 
         // Screen.SetResolution(1920, 1080, false);
 
-        EditNotesButton.onClick.AddListener(PersonalNotesInput.ActivateInputField);
+        EditNotesButton.onClick.AddListener(() =>
+        {
+            EditingNotes = true;
+            GameInfoText.text = SaveManager.GetGameInfo(Selected.game, true);
+            PersonalNotesInput.ActivateInputField();
+        });
+        DoneButton.onClick.AddListener(() =>
+        {
+            EditingNotes = false;
+            SetText();
+            PersonalNotesInput.DeactivateInputField();
+        });
         PersonalNotesInput.onDeselect.AddListener((txt) =>
         {
             print("Deselect");
-            CanGoBack = true;
             if(Selected)
             {
                 print(txt);
-                Selected.game.PersonalNotes = txt;
+                if(string.IsNullOrWhiteSpace(txt))
+                    Selected.game.PersonalNotes = "";
+                else
+                    Selected.game.PersonalNotes = txt.TrimEnd().TrimStart();
                 print(Selected.game.PersonalNotes);
-                if(SaveManager.LoadedSave.games.Contains(Selected.game))
-                    print("IT CONTAINS IT HELLO?");
-                GameInfoText.text = SaveManager.GetGameInfo(Selected.game);
-                print("Set game personal notes");
             }
         });
         PersonalNotesInput.onSelect.AddListener((txt) =>
@@ -140,7 +152,6 @@ public class Menu : MonoBehaviour
             if(Selected)
             {
                 PersonalNotesInput.text = Selected.game.PersonalNotes;
-                CanGoBack = false;
             }
             else
                 EventSystem.current.SetSelectedGameObject(null);
@@ -182,8 +193,9 @@ public class Menu : MonoBehaviour
         
 
         Vector2 txtpos = GameInfoText.rectTransform.position;
-        if(PersonalNotesInput.isFocused)
+        if(EditingNotes)
         {
+            RectTransform doneRectT = DoneButton.GetComponent<RectTransform>();
             RectTransform inputRectT = PersonalNotesInput.GetComponent<RectTransform>();
             EditNotesButton.transform.position = new(Screen.width/2, Screen.height/2);
             ENBText.color = new(0, 0, 0, 0);
@@ -191,10 +203,11 @@ public class Menu : MonoBehaviour
             EditNotesButton.interactable = false;
             Graphic graphic = EditNotesButton.targetGraphic;
             graphic.color = new(graphic.color.r, graphic.color.g, graphic.color.b, 0);
-            inputRectT.sizeDelta = new(GameInfoText.rectTransform.rect.width, PersonalNotesInput.textComponent.textBounds.size.y + PersonalNotesInput.pointSize);
+            inputRectT.sizeDelta = new(GameInfoText.rectTransform.rect.width, Mathf.Clamp(PersonalNotesInput.textComponent.textBounds.size.y + PersonalNotesInput.pointSize, PersonalNotesInput.pointSize*3, Screen.height - txtpos.y - GameInfoText.textBounds.size.y));
             PersonalNotesInput.transform.position = new(txtpos.x + inputRectT.sizeDelta.x/2, txtpos.y - GameInfoText.textBounds.size.y/2 - inputRectT.rect.height/2);
-            GameInfoText.text = SaveManager.GetGameInfo(Selected.game, true);
             PersonalNotesInput.transform.localScale = new(1, 1, 1);
+
+            doneRectT.position = new(inputRectT.position.x, Mathf.Max(inputRectT.position.y-inputRectT.sizeDelta.y, doneRectT.rect.height/2 + 20));
         }
         else
         {
@@ -203,14 +216,48 @@ public class Menu : MonoBehaviour
             graphic.color = new(graphic.color.r, graphic.color.g, graphic.color.b, 1);
             ENBText.color = new(1, 1, 1, 1);
             RectTransform btnRectT = EditNotesButton.GetComponent<RectTransform>();
-            EditNotesButton.transform.position = new(txtpos.x + btnRectT.rect.width/2, txtpos.y - GameInfoText.textBounds.size.y/2 - btnRectT.rect.height/2 - 20);
+            EditNotesButton.transform.position = new(txtpos.x + btnRectT.rect.width/2, Mathf.Max(txtpos.y - GameInfoText.textBounds.size.y/2 - btnRectT.rect.height/2 - 20, btnRectT.rect.height/2 + 20));
             btnRectT.sizeDelta = ENBInitialSize;
             PersonalNotesInput.transform.position = new(Screen.width*2, Screen.height*2);
             PersonalNotesInput.transform.localScale = new();
+
+            DoneButton.transform.position = new(Screen.width*2, Screen.height*2);
         }
 
         EditNotesButton.transform.SetAsLastSibling();
+        DoneButton.transform.SetAsLastSibling();
         PersonalNotesInput.transform.SetAsLastSibling();
+        stars.transform.SetAsLastSibling();
+        stars.RectT.position = GetStarsControllerPositionAndSetItsSize();
+    }
+
+    void SetText()
+    {
+        GameInfoText.text = SaveManager.GetGameInfo(Selected.game);
+        if(Selected)
+            stars.Note = Selected.game.Note-1;
+    }
+
+    Vector3 GetStarsControllerPositionAndSetItsSize()
+    {
+        if(!Selected || (Selected.game.Note == 0 && !EditingNotes)) return new(Screen.width*2, Screen.height*2);
+        string old = GameInfoText.text;
+        Bounds firstBounds = GameInfoText.textBounds;
+        GameInfoText.text = SaveManager.GetGameInfoForSCPosition(Selected.game);
+        GameInfoText.ForceMeshUpdate();
+        Vector3 size = GameInfoText.textBounds.size;
+        GameInfoText.text = old;
+        stars.RectT.sizeDelta = new(stars.RectT.sizeDelta.x, GameInfoText.fontSize);
+        if(EditingNotes)
+            return new(GameInfoText.rectTransform.position.x, GameInfoText.rectTransform.position.y + firstBounds.max.y - size.y + GameInfoText.fontSize/2f);
+        else
+            return new(GameInfoText.rectTransform.position.x, GameInfoText.rectTransform.position.y + firstBounds.max.y - size.y - GameInfoText.fontSize/2f);
+    }
+
+    public void SetNote(int note)
+    {
+        if(!Selected) return;
+        Selected.game.Note = note;
     }
 
     public static float Lerp(float a, float b, float t, float dt)

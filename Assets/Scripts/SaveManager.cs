@@ -108,9 +108,23 @@ public class SaveManager : MonoBehaviour
 {final_sep}
 {GetPlaytimeString(game.TotalPlaytime)}
 
-{(game.Note != 0 ? $"You rated this game {Plural((game.Note-1)/2f, "star")}.": "You didn't rate this game yet.")}
+{(IgnorePersonalNotes ? "" : (game.Note != 0 ? $"You rated this game {Plural((game.Note-1)/2f, "star", null)}.\n": "You didn't rate this game yet."))}
 Personal Notes:
   {(IgnorePersonalNotes ? "" : (string.IsNullOrEmpty(game.PersonalNotes) ? "No personal notes yet." : '"' + game.PersonalNotes + '"'))}";
+    }
+
+    public static string GetGameInfoForSCPosition(GameStruct game)
+    {
+        string sep = "-";
+        string final_sep = "";
+        for(int i = 0; i < game.DisplayName.Length*1.5f; i++)
+            final_sep += sep;
+        return 
+@$"{game.DisplayName}
+{final_sep}
+{GetPlaytimeString(game.TotalPlaytime)}
+
+{(game.Note != 0 ? $"You rated this game {Plural((game.Note-1)/2f, "star", null)}.\n": "You didn't rate this game yet.")}";
     }
 
     public static string GetPlaytimeString(float PlaytimeSeconds)
@@ -157,9 +171,9 @@ Personal Notes:
         return final.ToArray();
     }
 
-    private static string Plural(float v, string unit)
+    private static string Plural(float v, string unit, char? end = ' ')
     {
-        return $"{v} {(v != 1 ? $"{unit}s" : unit)} ";
+        return $"{v} {(v != 1 ? $"{unit}s" : unit)}{(end != null ? end : "")}";
     }
 }
 

@@ -19,6 +19,14 @@ public class MaterialScript : MonoBehaviour
     {
         RunTimeMat = Instantiate(MaterialObject.material);
         MaterialObject.material = RunTimeMat;
+        RunTimeMat.SetColor("_BaseColor", MaterialObject.color);
+        ResetTexture();
+    }
+
+    public void ResetTexture()
+    {
+        if(!MaterialObject.sprite) return;
+        RunTimeMat.SetTexture("_BaseMap", MaterialObject.sprite.texture);
     }
 
     void Awake()

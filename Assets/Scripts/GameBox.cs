@@ -123,11 +123,6 @@ public class GameBox : MonoBehaviour
         }
 
         StateChangedTimer += Time.deltaTime;
-        Keyboard kb = Keyboard.current;
-        // Mouse mouse = Mouse.current;
-        // OpenValue += mouse.scroll.value.y*0.1f;
-        if(kb.spaceKey.wasPressedThisFrame)
-            ToggleOpenState();
 
         Vector2 ThicknessSize = new(ThicknessRatio*OpenValue*rectTransform.sizeDelta.x, rectTransform.sizeDelta.y);
 
