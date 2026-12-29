@@ -6,8 +6,8 @@ using UnityEngine.UI;
 
 public enum StarControllerStyle
 {
-    Sprite,
-    SmoothAnimation
+    SmoothAnimation,
+    Sprite
 }
 
 [RequireComponent(typeof(RectTransform))]
@@ -33,7 +33,7 @@ public class StarsController : MonoBehaviour, IPointerMoveHandler, IPointerClick
     [SerializeField] private Transform BackgroundStars;
     [SerializeField] private Button ClearNoteButton;
 
-    [SerializeField] private StarControllerStyle style = StarControllerStyle.SmoothAnimation;
+    private StarControllerStyle Style => (StarControllerStyle)SaveManager.GetSetting("Star Controller Style").Value;
     private float CurrentSmoothPercent = 0;
     private float CurrentSmoothGoal = 0;
 
@@ -79,7 +79,7 @@ public class StarsController : MonoBehaviour, IPointerMoveHandler, IPointerClick
             star.rectTransform.localPosition = new(i*Stars[0].rectTransform.rect.width, 0);
             Image bgStar = BackgroundStars.transform.GetChild(i).GetComponent<Image>();
             bgStar.rectTransform.localPosition = star.rectTransform.localPosition;
-            if(style == StarControllerStyle.Sprite)
+            if(Style == StarControllerStyle.Sprite)
             {
                 Sprite old = star.sprite;
                 star.material.SetFloat("_FillPercent", 1);
@@ -101,7 +101,7 @@ public class StarsController : MonoBehaviour, IPointerMoveHandler, IPointerClick
             }
             else
             {
-                if(prevStyle != style)
+                if(prevStyle != Style)
                 {
                     star.sprite = FullStar;
                     star.GetComponent<MaterialScript>().ResetTexture();
@@ -115,7 +115,7 @@ public class StarsController : MonoBehaviour, IPointerMoveHandler, IPointerClick
         CurrentSmoothPercent = Menu.Lerp(CurrentSmoothPercent, CurrentSmoothGoal, 0.001f, Time.deltaTime);
 
         RectT.sizeDelta = new(width, RectT.sizeDelta.y);
-        prevStyle = style;
+        prevStyle = Style;
         CurrentSmoothGoal = (RenderNote/2f + 1/32f)/5f;
 
         if(Menu.main.EditingNotes)

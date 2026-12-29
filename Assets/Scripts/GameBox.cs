@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.InputSystem;
 using System.IO;
 [RequireComponent(typeof(SpriteRenderer))]
 [RequireComponent(typeof(RectTransform))]
@@ -17,9 +16,7 @@ public class GameBox : MonoBehaviour
 
     public Vector3 InitialPos = new();
     
-    #pragma warning disable UAC1001
-    public GameStruct game;
-    #pragma warning restore UAC1001
+    [System.NonSerialized] public GameStruct game;
     public float OpenValue = 0f;
 
     public const float ThicknessRatio = 0.25f;
