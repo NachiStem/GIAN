@@ -131,6 +131,9 @@ def GetAvailableAssets():
         allow_redirects=True
     )
 
+    if latest.status_code == 404:
+        return 404
+
     available_assets = latest.json()["assets"]
     final = {}
     for asset in available_assets:

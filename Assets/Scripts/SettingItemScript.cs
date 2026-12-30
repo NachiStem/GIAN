@@ -127,4 +127,21 @@ public class SettingItemScript : MonoBehaviour
         }
     }
 
+    void Update()
+    {
+        if(setting.Type.IsEnum)
+        {
+            for(int i = 0; i < dropdown.transform.childCount; i++)
+            {
+                Transform Child = dropdown.transform.GetChild(i);
+                if(Child.name != "Dropdown List") continue;
+
+                RectTransform rectTransform = Child.GetComponent<RectTransform>();
+                
+                RectTransform Content = Child.GetChild(0).GetChild(0).GetComponent<RectTransform>();
+                rectTransform.sizeDelta = new(rectTransform.sizeDelta.x, Mathf.Min(500, Content.rect.height + 20));
+            }
+        }
+    }
+
 }

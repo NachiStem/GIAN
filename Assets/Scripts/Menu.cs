@@ -1,3 +1,17 @@
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+//  
+
 using System.IO;
 using TMPro;
 using UnityEngine;
@@ -167,18 +181,17 @@ public class Menu : MonoBehaviour
             EditingNotes = false;
             SetText();
             PersonalNotesInput.DeactivateInputField();
+            CurrentAbsRotation += 720;
         });
         PersonalNotesInput.onDeselect.AddListener((txt) =>
         {
             print("Deselect");
             if(Selected)
             {
-                print(txt);
                 if(string.IsNullOrWhiteSpace(txt))
                     Selected.game.PersonalNotes = "";
                 else
                     Selected.game.PersonalNotes = txt.TrimEnd().TrimStart();
-                print(Selected.game.PersonalNotes);
             }
         });
         PersonalNotesInput.onSelect.AddListener((txt) =>
@@ -203,7 +216,11 @@ public class Menu : MonoBehaviour
 
         SettingsBtn.onClick.AddListener(() =>
         {
-            if(Selected)
+            if(EditingNotes)
+            {
+                DoneButton.OnPointerClick(new(EventSystem.current));
+            }
+            else if(Selected)
                 Selected = null;
             else
                 SettingsOpen = !SettingsOpen;
