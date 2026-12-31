@@ -1,9 +1,7 @@
 import tkinter as tk
 from tkinter import filedialog
 from tkinter import ttk
-from PIL import Image
 from helper_funcs import *
-import subprocess
 
 icon = os.path.join(proj_dir, "icon.ico")
 

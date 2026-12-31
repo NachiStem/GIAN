@@ -47,7 +47,11 @@ No AI, only research and experience. Unless I'm an AI? Coded following the vibe 
 - Click on the latest release.
 - Download it.
 
-<!-- or -->
+or
 
-<!-- Download the first [version of the updater](https://github.com/NachiStem/GIAN/releases/download/first_version/updater.exe)<br> -->
-<!-- Run it, it'll download and install everything, even its own latest version, all that will be installed under C:\Program Files\GIAN on your computer. -->
+Download [the updater](https://github.com/NachiStem/GIAN/releases/download/Beta/gian_installer.exe)<br>
+Run it and follow the instructions. If you want a shortcut to the app, do the following:<br>
+- Open Windows Explorer (Hold down the windows key and hit E, or hit the windows key, search explorer and hit enter)
+- Navigate the the folder you selected for the installation of GIAN
+- Double click on win64
+- You should see a shortcut next to the .exe file. You can copy it and paste it whereever you want your shortcut to be! :D
