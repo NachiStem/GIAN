@@ -47,11 +47,7 @@ No AI, only research and experience. Unless I'm an AI? Coded following the vibe 
 - Click on the latest release.
 - Download it.
 
-or
+<!-- or -->
 
-Download the first [version of the updater](https://github.com/NachiStem/GIAN/releases/download/first_version/updater.exe)<br>
-Run it, it'll download and install everything, even its own latest version, all that will be installed under C:\Program Files\GIAN on your computer.
-
-...
-
-There is no release at the moment.
+<!-- Download the first [version of the updater](https://github.com/NachiStem/GIAN/releases/download/first_version/updater.exe)<br> -->
+<!-- Run it, it'll download and install everything, even its own latest version, all that will be installed under C:\Program Files\GIAN on your computer. -->
