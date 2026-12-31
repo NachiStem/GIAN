@@ -1,7 +1,9 @@
 import tkinter as tk
+from tkinter import filedialog
 from tkinter import ttk
 from PIL import Image
 from helper_funcs import *
+import subprocess
 
 icon = os.path.join(proj_dir, "icon.ico")
 
@@ -49,6 +51,10 @@ class Installer(tk.Tk):
 
         self.FrameElements = []
         self.iconbitmap(icon)
+
+        self.installdir = ""
+        self.installentry: ttk.Entry = None
+        self.assetid = 0
         
         self.Start()
 
@@ -87,6 +93,8 @@ class Installer(tk.Tk):
         self.AddElement(ttk.Label, "pack", {"pady": 5}, text="We will guide you through the installation process for GIAN. It's quite simple, no need to worry.", wraplength=self.size[0])
         self.AddElement(ttk.Label, "place", {"x": self.size[0]/2, "y": self.size[1]-50}, text="Click next to continue.", wraplength=self.size[0])
 
+        self.next.config(text="Next")
+
     def First(self):
         self.Disable(self.back)
         self.Disable(self.next)
@@ -110,16 +118,82 @@ class Installer(tk.Tk):
                 self.next.configure(text="Exit")
                 return
 
-            self.AddElement(ttk.Label, "pack", {"pady": 5}, text="First, select which release file to install:", wraplength=self.size[0])
+            keys = list(assets.keys())
+            opt = tk.StringVar(value=keys[0])
+    
+            selected = opt.get()
+            self.assetid = assets[selected]
+            def Callback(selection):
+                nonlocal selected
+                selected = selection
+                self.assetid = assets[selected]
+                print(self.assetid)
+            dropdown = ttk.OptionMenu(self, opt, *keys, command=Callback)
+
             self.AddElement(ttk.Label, "place", {"x": 5, "y":  self.size[1]-50}, text="1", wraplength=self.size[0])
+            self.AddElement(ttk.Label, "pack", {"pady": 5}, text="First, select which release file to install:", wraplength=self.size[0])
+            dropdown.pack()
+            self.FrameElements.append(dropdown)
+
+            self.AddElement(ttk.Label, "pack", {"pady": 5}, text="Then select where to install it")
+            entry = ttk.Entry(self)
+            entry.insert(0, os.path.expanduser("~/GIAN").replace("\\", "/"))
+            self.FrameElements.append(entry)
+            entry.place(x = self.size[0]/2 - 100, y = 80)
+
+            def browse():
+                initdir = entry.get()
+                initdir = initdir if os.path.exists(initdir) else os.path.expanduser("~/")
+                install_dir = filedialog.askdirectory(initialdir=initdir)
+                if install_dir is not None and install_dir != "":
+                    entry.delete(0, tk.END)
+                    entry.insert(0, install_dir)
+                    self.installdir = install_dir
+                
+            self.AddElement(ttk.Button, "place", {"x": self.size[0]/2 + 30, "y": 79}, text="Browse", command=browse)
+
+            self.AddElement(ttk.Label, "pack", {"pady": 30}, text="Finally, click install, and we're good!")
+
+            self.installentry = entry
+            self.next.config(text="Install")
         self.after(2, render)
 
     def Second(self):
+        self.installdir = self.installentry.get()
         self.Enable(self.back)
         self.Disable(self.next)
         self.BindNext(self.First, None)
         self.ClearElements()
         self.AddElement(ttk.Label, "place", {"x": 5, "y":  self.size[1]-50}, text="2", wraplength=self.size[0])
+
+        def LaunchAndDestroy():
+            os.startfile(os.path.join(self.installdir, "win64\\Game In A Nutshelf.exe"))
+            self.destroy()
+        def Install():
+            print(self.installdir)
+            self.next.config(text="Finish")
+            print(self.assetid)
+            result = None
+            try:
+                result = InstallGitRelease(self.assetid, self.installdir)
+            except PermissionError as e:
+                self.ClearElements()
+                print(e)
+                self.AddElement(ttk.Label, "pack", {}, text="Access denied. Try again with a different directory.", wraplength=self.size[0])
+                self.back.destroy()
+                self.next.config(text="Cancel", command=self.destroy)
+                self.Enable(self.next)
+                return
+            self.ClearElements()
+            self.AddElement(ttk.Label, "pack", {"pady":  5}, text=f"{result[0]} ({result[1]})")
+            self.back.config(text="Launch GIAN & Finish", command=LaunchAndDestroy)
+            self.back.place(x=self.size[0] - 211, y=self.size[1] - 30)
+            self.Enable(self.back)
+            self.Enable(self.next)
+            self.next.config(command=self.destroy)
+
+        self.AddElement(ttk.Label, "pack", {"pady":  5}, text="Installing... Be patient...")
+        self.after(10, Install)
 
 
 

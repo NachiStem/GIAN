@@ -141,7 +141,7 @@ def GetAvailableAssets():
 
     return final
 
-def InstallGitRelease(asset_id) -> tuple[str, int]: 
+def InstallGitRelease(asset_id, installdir) -> tuple[str, int]: 
     owner = "NachiStem"
     repo = "GIAN"
 
@@ -160,6 +160,7 @@ def InstallGitRelease(asset_id) -> tuple[str, int]:
     )
 
     if r.status_code == 404:
+        print(r.status_code)
         return ("Asset not found", r.status_code)
 
     print(r.json()['browser_download_url'])
@@ -177,7 +178,7 @@ def InstallGitRelease(asset_id) -> tuple[str, int]:
         print(f"{e.__class__.__name__} {download.status_code}")
         return (str(e), download.status_code)
 
-    output = Path(proj_dir + "\\" + repo)
+    output = Path(installdir)
     print(f"Installing at '{output}'")
     output.mkdir(exist_ok=True)
 
