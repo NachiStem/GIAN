@@ -1,25 +1,65 @@
-//  
-//  
-//  
-//  
-//  
-//  
-//  
-//  
-//  
-//  
-//  
-//  
-//  
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//                                                                                                             //
+//  Made By                                                                                                    //
+//    #########   #########                                                #########                 ######    //
+//    #:::::::#   #:::::::#                                                 #::::::#                ##::::##   //
+//    #::::::::#  #:::::::#                                                 #::::::#                 ######    //
+//    #:::::::::# #:::::::#      ############                               #::::::#                           //
+//    #::::::::::#::::::::#                ###        ###############       #::::::#              #########    //
+//    #:::::::::::::::::::#     ############ ##     ###:::::::#########     #::::::#             #:::::::#     //
+//    #:::::::::::::::::::#    #:::::::::::####    #:::::::####      ###    #:::::::########     #:::::::#     //
+//    #:::::::::::::::::::#   #:::######:::####    #::::::#                 #::::::::::::::##    #:::::::#     //
+//    #:::::::##::::::::::#   #::#      #::####    #::::::#                 #::::::###::::::#    #:::::::#     //
+//    #:::::::# ##::::::::#   #:::######:::####    #:::::::####      ###    #:::::#   #:::::#    #:::::::#     //
+//    #:::::::#  ##:::::::#    #:::::::::::####     ###:::::::########      #:::::#   #:::::#    #:::::::#     //
+//    #########   #########     ###########  ###      ##############        #######   #######     #########    //
+///                                                                                                           ///
+//          ##############                                                                                     //
+//       ###::::::::::###                                                                                      //
+//      ##:::::::###                                                                                           //
+//     ##:::::##                                                                                               //
+//      ##::::##                                                                                               //
+//       ##::::::####                                                                                          //
+//          ##:::::::####                                                                                      //
+//              ##:::::::##                                                                                    //
+//                ##::::::##                                                                                   //
+//              ##::::::###                                                                                    //
+//          ###::::::::##                                                                                      //
+//      ###############  tem                                                                                   //
+//                            *Ascii art ALSO made by NachiStem.                                               //
+//                            *Yes, I got too lazy to finish at the end.                                       //
+//                                                                                                             //
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+using System;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+public enum GameCreationStep
+{
+    CoverImageChoice,
+    ProgramSelection,
+    ChoosingName
+}
+
 public class Menu : MonoBehaviour
 {
+    public static readonly string[] WindowsDefault = new string[4]
+    {
+        "Explorer.EXE",
+        "TextInputHost",
+        "SystemSettings",
+        "ApplicationFrameHost"
+    };
+    public static Process[] Processes => Process.GetProcesses().Where(p => p.MainWindowHandle != IntPtr.Zero && !WindowsDefault.Contains(p.ProcessName)).ToArray();
+
+
     [SerializeField] private GameBox BoxPrefab;
     [SerializeField] private Image BlackScreen;
     [SerializeField] private TMP_Text GameInfoText;
@@ -27,6 +67,8 @@ public class Menu : MonoBehaviour
     [SerializeField] private Button EditNotesButton;
     [SerializeField] private TMP_Text ENBText;
     [SerializeField] private Button DoneButton;
+    [SerializeField] private Button StartTimerButton;
+    [SerializeField] private TMP_Text StartTimerText;
     [SerializeField] private StarsController stars;
     
     [SerializeField] Transform SettingsContent;
@@ -45,6 +87,15 @@ public class Menu : MonoBehaviour
     private const float CogWheelRotation = 22.5f;
     private const float BackArroRotation = 2925f;
 
+    private GameBox AddGame;
+    [SerializeField] private Texture2D AddGameTexture;
+    [SerializeField] private TMP_Text NextText;
+    [SerializeField] private Button Next;
+    [SerializeField] private Button ChooseImage;
+    [SerializeField] private TMP_Dropdown ProcessesDropdown;
+    [SerializeField] private TMP_InputField GameNameInput;
+    private GameCreationStep CurrentGameAddStep = GameCreationStep.CoverImageChoice;
+
     private float SettingsTransitionCurrentTime = 0.25f;
     private const float SettingTransitionTime = 0.25f;
     private float SettingsTransitionOpenX => SettingsTransitionScreen.rectTransform.rect.width;
@@ -55,7 +106,7 @@ public class Menu : MonoBehaviour
     private Vector3 ENBInitialSize;
     private float BSAlphaGoal = 0;
     private float GITAlphaGoal = 0;
-    public static GameObject UICanvas { get; private protected set; }
+    public static Transform UICanvas { get; private protected set; }
     public static Menu main;
 
     public const float GameBoxLerpT = 0.05f;
@@ -114,8 +165,11 @@ public class Menu : MonoBehaviour
             BlackScreen.transform.SetAsLastSibling();
             value.transform.SetAsLastSibling();
             GameInfoText.transform.SetAsLastSibling();
-
-            value.Open();
+            
+            if(value != AddGame)
+                value.Open();
+            else
+                CurrentGameAddStep = GameCreationStep.CoverImageChoice;
             if(previousSelected)
                 previousSelected.Close();
         }
@@ -123,6 +177,7 @@ public class Menu : MonoBehaviour
     
     private GameBox previousSelected;
     private GameBox m_Selected;
+    private float SelectedPreviousPlaytime = 0;
 
     /// <summary>
     /// Note that this is based on 1920x1080p resolution.<br></br>
@@ -145,7 +200,7 @@ public class Menu : MonoBehaviour
     #region void Start()
     void Start()
     {
-        UICanvas = GameObject.FindGameObjectWithTag("UICanvas");
+        UICanvas = GameObject.FindGameObjectWithTag("UICanvas").transform;
         SaveManager.LoadSave();
         int i = 0;
         foreach(GameStruct game in SaveManager.LoadedSave.games)
@@ -158,10 +213,21 @@ public class Menu : MonoBehaviour
             Vector2 size = newbox.UnwakenRectTransform.rect.size;
             newbox.rectTransform.position = new((size.x+BoxSep)*(i % 6 + 1), 1080f - (size.y+BoxSepY) * (i/6 + 1));
             newbox.InitialPos = newbox.rectTransform.position;
-            newbox.transform.SetParent(UICanvas.transform);
+            newbox.transform.SetParent(UICanvas);
             
             i++;
         }
+
+        AddGame = Instantiate(BoxPrefab);
+        AddGame.FallBackTexturePath = "AddGame";
+        AddGame.SetSizeX(AddGame.RestSizeX);
+        AddGame.InitialPos = new(1900 - BoxSizeX*1.5f, 50);
+        AddGame.rectTransform.position = AddGame.InitialPos;
+        AddGame.game = new()
+        {
+            DisplayName = "Add a New Game"
+        };
+        AddGame.transform.SetParent(UICanvas);
         
         print(Application.version);
         BlackScreen.transform.SetAsFirstSibling();
@@ -240,6 +306,65 @@ public class Menu : MonoBehaviour
             SettingsBackground.sprite = GetWallpaper();
             print("Changed");
         });
+
+        ChooseImage.onClick.AddListener(() =>
+        {
+            FileDialogManager.OpenDialog("Choose Image");
+        });
+        Next.onClick.AddListener(() =>
+        {
+            if(CurrentGameAddStep == GameCreationStep.ChoosingName)
+            {
+                GameStruct AddedGame = AddGame.game;
+                    
+                
+                
+                GameBox newbox = Instantiate(BoxPrefab);
+                if(!newbox.gameObject.activeSelf)
+                    newbox.gameObject.SetActive(true);
+                newbox.game = AddedGame;
+                newbox.SetSizeX(BoxSizeX);
+                Vector2 size = newbox.UnwakenRectTransform.rect.size;
+                newbox.SetSizeX(AddGame.rectTransform.rect.width);
+                newbox.rectTransform.position = AddGame.rectTransform.position;
+                newbox.InitialPos = new((size.x+BoxSep)*(SaveManager.LoadedSave.games.Count % 6 + 1), 1080f - (size.y+BoxSepY) * (SaveManager.LoadedSave.games.Count/6 + 1));
+                newbox.transform.SetParent(UICanvas);
+
+                newbox.Open(true);
+
+                SaveManager.LoadedSave.games.Add(AddedGame);
+                AddGame.game = new();
+                Selected = null;
+
+                AddGame.SetSizeX(ScaleForWidth(BoxSizeX));
+                AddGame.rectTransform.position = ScaleVector(new(AddGame.InitialPos.x, AddGame.InitialPos.y - GameBox.GetSizeY(ScaleForWidth(BoxSizeX))));
+            }
+            else
+                CurrentGameAddStep++;
+        });
+
+        GameNameInput.onSubmit.AddListener(txt =>
+        {
+            print("Submit");
+            AddGame.game.DisplayName = txt;
+        });
+        GameNameInput.onDeselect.AddListener(txt =>
+        {
+            GameNameInput.OnSubmit(new(EventSystem.current));
+        });
+        GameNameInput.onEndEdit.AddListener(txt =>
+        {
+            GameNameInput.OnSubmit(new(EventSystem.current));
+        });
+
+        StartTimerButton.onClick.AddListener(() =>
+        {
+            if(!Selected || !Selected.game.OnDifferentDevice) return;
+            if(!Selected.IsRunning)
+                Selected.ForceStartTimer();
+            else
+                Selected.ForceStopTimer();
+        });
     }
     #endregion
     #region ###
@@ -263,8 +388,84 @@ public class Menu : MonoBehaviour
         {
             BlackScreen.gameObject.SetActive(false);
         }
-        if(Selected)
+        Vector2 txtpos = GameInfoText.rectTransform.position;
+        if(Selected == AddGame)
         {
+            RotationGoal = BackArroRotation;
+            AddGame.SetSizeX(Lerp(AddGame.rectTransform.rect.width, ScaleForWidth(CenterSizeX), GameBoxLerpT, Time.deltaTime));
+            Vector2 pos = AddGame.rectTransform.position;
+            float halfsizey = AddGame.rectTransform.rect.height/2;
+            
+            Vector3 add = new(AddGame.rect.width*1.25f, 0);
+            GameInfoText.rectTransform.position = LerpVector3(GameInfoText.rectTransform.position, AddGame.rectTransform.position + add, GameBoxLerpT, Time.deltaTime);
+
+
+            EditNotesButton.interactable = false;
+            EditNotesButton.GetComponent<RectTransform>().sizeDelta = new(Screen.width, Screen.height);
+            EditNotesButton.transform.position = new(Screen.width/2, Screen.height/2);
+
+            Graphic graphic = EditNotesButton.targetGraphic;
+            graphic.color = new(graphic.color.r, graphic.color.g, graphic.color.b, 0);
+            ENBText.color = new(1, 1, 1, 0);
+
+            NextText.text = "Next";
+            RectTransform ChooseImageRect = ChooseImage.GetComponent<RectTransform>();
+            RectTransform ProcessesRect = ProcessesDropdown.GetComponent<RectTransform>();
+            RectTransform NextRectT = Next.GetComponent<RectTransform>();
+            float zero = GameInfoText.rectTransform.position.x;
+            switch(CurrentGameAddStep)
+            {
+                case GameCreationStep.CoverImageChoice:
+                    AddGame.rectTransform.position = new(Lerp(pos.x, ScaleForWidth(CenterPos.x/2), GameBoxLerpT, Time.deltaTime), Lerp(pos.y, ScaleForHeight(CenterPos.y) + halfsizey*1.5f, GameBoxLerpT, Time.deltaTime));
+                    GameInfoText.text = "New Game\nThe game you want to add must be running to detect it and assign it, unless it's on another device. I can't magically detect games running on devices I don't even know exist, suprisingly.\n\nFirst, select a cover image (You can also leave it blank) (Not implemented yet, just click next):";
+                    Next.transform.position = new(zero + ChooseImageRect.rect.width, txtpos.y - GameInfoText.textBounds.size.y/2 - NextRectT.rect.height/2 - 20);
+                    ChooseImage.transform.position = new(zero + ChooseImageRect.rect.width/2, Next.transform.position.y);
+                    ProcessesDropdown.transform.position = new(Screen.width*2, Screen.height*2);
+                    GameNameInput.transform.position = ProcessesDropdown.transform.position;
+                    break;
+                case GameCreationStep.ProgramSelection:
+                    AddGame.rectTransform.position = new(Lerp(pos.x, ScaleForWidth(CenterPos.x), GameBoxLerpT, Time.deltaTime), Lerp(pos.y, ScaleForHeight(CenterPos.y) + halfsizey*1.5f, GameBoxLerpT, Time.deltaTime));
+                    if(AddGame.OpenValue == 0)
+                        AddGame.Open();
+                    GameInfoText.text = "New Game\nNext up! Select a program to assign the game to. The play timer will increase whenever it's running  (or whenever you tell it to if it's on antoher device).";
+                    
+                    
+                    Next.transform.position = new(zero + ProcessesRect.rect.width, txtpos.y - GameInfoText.textBounds.size.y/2 - NextRectT.rect.height/2 - 20);
+                    ProcessesDropdown.transform.position = new(zero, Next.transform.position.y);
+                    if(ProcessesDropdown.options.Count-1 != Processes.Length)
+                    {
+                        RefreshProcessesDD();
+                        // print($"Refreshed Processes! {ProcessesDropdown.options.Count} {Processes.Length}");
+                    }
+                    ChooseImageRect.position = new(Screen.width*2, Screen.height*2);
+                    GameNameInput.transform.position = ChooseImageRect.position;
+
+                    AddGame.game.DisplayName = ProcessesDropdown.options[ProcessesDropdown.value].text;
+                    AddGame.game.ProcessName = ProcessesDropdown.options[ProcessesDropdown.value].text;
+                    AddGame.game.OnDifferentDevice = ProcessesDropdown.value == 0;
+                    break;
+                case GameCreationStep.ChoosingName:
+                    if(!GameNameInput.interactable)
+                        GameNameInput.interactable = true;
+                    RectTransform GameNameRect = GameNameInput.GetComponent<RectTransform>();
+                    GameInfoText.text = "New Game\nAnd finally, choose a display name.";
+                    NextText.text = "Finish";
+                    Next.transform.position = new(zero + GameNameRect.rect.width, txtpos.y - GameInfoText.textBounds.size.y/2 - NextRectT.rect.height/2 - 20);
+                    ProcessesRect.transform.position = new(Screen.width*2, Screen.height*2);
+                    GameNameInput.transform.position = new(zero, Next.transform.position.y);
+
+                    break;
+            }
+        }
+        else if(Selected)
+        {
+            if(Selected.game.TotalPlaytime != SelectedPreviousPlaytime)
+            {
+                SetText();
+                SelectedPreviousPlaytime = Selected.game.TotalPlaytime;
+            }
+            if(GameNameInput.interactable)
+                GameNameInput.interactable = false;
             RotationGoal = BackArroRotation;
             Selected.SetSizeX(Lerp(Selected.rectTransform.rect.width, ScaleForWidth(CenterSizeX), GameBoxLerpT, Time.deltaTime));
             Vector2 pos = Selected.rectTransform.position;
@@ -302,10 +503,9 @@ public class Menu : MonoBehaviour
             SettingsBackground.transform.SetAsFirstSibling();
             SettingsScrollView.gameObject.SetActive(false);
         }
-
-        Vector2 txtpos = GameInfoText.rectTransform.position;
         if(EditingNotes)
         {
+            StartTimerButton.transform.position = new(Screen.width*2, Screen.height*2);
             RectTransform doneRectT = DoneButton.GetComponent<RectTransform>();
             RectTransform inputRectT = PersonalNotesInput.GetComponent<RectTransform>();
             EditNotesButton.transform.position = new(Screen.width/2, Screen.height/2);
@@ -320,8 +520,13 @@ public class Menu : MonoBehaviour
 
             doneRectT.position = new(inputRectT.position.x, Mathf.Max(inputRectT.position.y-inputRectT.sizeDelta.y, doneRectT.rect.height/2 + 20));
         }
-        else
+        else if(Selected != AddGame)
         {
+            Next.transform.position = new(Screen.width*2, Screen.height*2);
+            ChooseImage.transform.position = Next.transform.position;
+            ProcessesDropdown.transform.position = Next.transform.position;
+            GameNameInput.transform.position = Next.transform.position;
+
             EditNotesButton.interactable = true;
             Graphic graphic = EditNotesButton.targetGraphic;
             graphic.color = new(graphic.color.r, graphic.color.g, graphic.color.b, 1);
@@ -333,6 +538,16 @@ public class Menu : MonoBehaviour
             PersonalNotesInput.transform.localScale = new();
 
             DoneButton.transform.position = new(Screen.width*2, Screen.height*2);
+            if(Selected && Selected.game.OnDifferentDevice)
+            {
+                StartTimerButton.transform.position = new(btnRectT.position.x + btnRectT.rect.width, btnRectT.position.y);
+                if(Selected.IsRunning)
+                    StartTimerText.text = "Stop Timer";
+                else
+                    StartTimerText.text = "Start Timer";
+            }
+            else
+                StartTimerButton.transform.position = new(Screen.width*2, Screen.height*2);
         }
 
         EditNotesButton.transform.SetAsLastSibling();
@@ -343,10 +558,30 @@ public class Menu : MonoBehaviour
         SettingsBtn.transform.SetAsLastSibling();
         
         SettingsTransitionScreen.transform.SetAsLastSibling();
+
+        Next.transform.SetAsLastSibling();
+        ChooseImage.transform.SetAsLastSibling();
+        ProcessesDropdown.transform.SetAsLastSibling();
+        GameNameInput.transform.SetAsLastSibling();
+        StartTimerButton.transform.SetAsLastSibling();
     }
     #region ###
     #endregion
     #endregion
+    
+    private void RefreshProcessesDD()
+    {
+        ProcessesDropdown.options.Clear();
+        ProcessesDropdown.options.Add(new("Game is on another device."));
+        
+        foreach(Process process in Processes)
+        {
+            ProcessesDropdown.options.Add(new(process.ProcessName));
+        }
+
+        ProcessesDropdown.captionText.text = "Game is on another device.";
+        ProcessesDropdown.value = 0;
+    }
 
     void SetText()
     {
@@ -357,7 +592,7 @@ public class Menu : MonoBehaviour
 
     Vector3 GetStarsControllerPositionAndSetItsSize()
     {
-        if(!Selected || (Selected.game.Note == 0 && !EditingNotes)) return new(Screen.width*2, Screen.height*2);
+        if(Selected == AddGame || !Selected || (Selected.game.Note == 0 && !EditingNotes)) return new(Screen.width*2, Screen.height*2);
         string old = GameInfoText.text;
         Bounds firstBounds = GameInfoText.textBounds;
         GameInfoText.text = SaveManager.GetGameInfoForSCPosition(Selected.game);

@@ -1,11 +1,12 @@
 using UnityEngine;
 using UnityEngine.UI;
 using System.IO;
-[RequireComponent(typeof(SpriteRenderer))]
-[RequireComponent(typeof(RectTransform))]
-[RequireComponent(typeof(Image))]
+using DTO = System.DateTimeOffset;
+using Process = System.Diagnostics.Process;
+using IntPtr = System.IntPtr;
 
-[RequireComponent(typeof(AudioSource))]
+[RequireComponent(typeof(Image))]
+[RequireComponent(typeof(AudioSource), typeof(SpriteRenderer), typeof(RectTransform))]
 public class GameBox : MonoBehaviour
 {
     public RectTransform rectTransform { get; private protected set; }
@@ -13,6 +14,7 @@ public class GameBox : MonoBehaviour
     public RectTransform UnwakenRectTransform => GetComponent<RectTransform>();
     public Texture2D CoverTexture;
     public Texture2D DiskTexture;
+    public string FallBackTexturePath = "dot";
 
     public Vector3 InitialPos = new();
     
@@ -22,6 +24,8 @@ public class GameBox : MonoBehaviour
     public const float ThicknessRatio = 0.25f;
     public const float DiskRatio = 13.5f/12;
     public const float DiskRatioFromDisk = 12/13.5f;
+
+    public float RestSizeX = Menu.BoxSizeX;
 
     [SerializeField] private RectTransform Cover;
     [SerializeField] private RectTransform ThicknessPart;
@@ -43,6 +47,10 @@ public class GameBox : MonoBehaviour
     private float openSFXTime = 0;
     private float closeSFXTime = 0;
 
+    public bool IsRunning { get; private protected set; } = false;
+    private long StartUnix = 0;
+    private float StartPlaytime = 0;
+
     void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
@@ -61,10 +69,13 @@ public class GameBox : MonoBehaviour
             return;
         }
     }
-
+    
+    private static int Next_ID = 0;
+    private int id = 0;
     void Start()
     {
-        
+        id = Next_ID;
+        Next_ID++;
         try
         {
             CoverTexture = new(2, 2)
@@ -74,7 +85,7 @@ public class GameBox : MonoBehaviour
             CoverTexture.LoadImage(File.ReadAllBytes(game.CoverImagePath));
         } catch
         {
-            CoverTexture = Resources.Load<Texture2D>("dot");
+            CoverTexture = Resources.Load<Texture2D>(FallBackTexturePath);
         }
         try
         {
@@ -97,9 +108,48 @@ public class GameBox : MonoBehaviour
         CoverImage.sprite = Sprite.Create(CoverTexture, new(0, 0, CoverTexture.width, CoverTexture.height), new(0, 0));
         MiddlePart.gameObject.SetActive(false);
     }
-
+    
+    private static float ProcessesRefreshTime = 0;
+    private Process[] processes;
     void Update()
     {
+        long unix = DTO.UtcNow.ToUnixTimeSeconds();
+        if(!game.OnDifferentDevice && !string.IsNullOrEmpty(game.ProcessName))
+        {
+            if(id == 0)
+                ProcessesRefreshTime += Time.deltaTime;
+            if(ProcessesRefreshTime >= 10 + id*2 || processes is null)
+            {
+                processes = Process.GetProcessesByName(game.ProcessName);
+                if(id == Next_ID-1)
+                    ProcessesRefreshTime = 0;
+            }
+
+            bool RunningNow = processes.Length > 0 && processes[0].MainWindowHandle != IntPtr.Zero;
+            if(IsRunning)
+            {
+                print($"{game.ProcessName} is running");
+                if(RunningNow)
+                    game.TotalPlaytime = StartPlaytime + (unix-StartUnix);
+                if(!RunningNow)
+                {
+                    IsRunning = false;
+                }
+            }
+            else if(RunningNow)
+            {
+                StartPlaytime = game.TotalPlaytime;
+                StartUnix = unix;
+                IsRunning = true;
+            }
+        } else
+        {
+            if(IsRunning)
+            {
+                game.TotalPlaytime = StartPlaytime + (unix-StartUnix);
+            }
+        }
+        
         if(openSFX.time < openSFXTime)
             openSFX.time = openSFXTime;
         if(closeSFX.time < closeSFXTime)
@@ -110,13 +160,13 @@ public class GameBox : MonoBehaviour
             closeSFX.Stop();
     
         
-        if((rectTransform.position != Menu.ScaleVector(InitialPos) || rectTransform.rect.width != Menu.ScaleForWidth(Menu.BoxSizeX)) && Menu.main.Selected != this)
+        if((rectTransform.position != Menu.ScaleVector(InitialPos) || rectTransform.rect.width != Menu.ScaleForWidth(RestSizeX)) && Menu.main.Selected != this)
         {
             if(OpenValueGoal != 0)
                 Close();
             Vector2 pos = rectTransform.position;
             rectTransform.position = new(Menu.Lerp(pos.x, Menu.ScaleForWidth(InitialPos.x), Menu.GameBoxLerpT, Time.deltaTime), Menu.Lerp(pos.y, Menu.ScaleForHeight(InitialPos.y), Menu.GameBoxLerpT, Time.deltaTime));
-            SetSizeX(Menu.Lerp(rectTransform.rect.width, Menu.ScaleForWidth(Menu.BoxSizeX), Menu.GameBoxLerpT, Time.deltaTime));
+            SetSizeX(Menu.Lerp(rectTransform.rect.width, Menu.ScaleForWidth(RestSizeX), Menu.GameBoxLerpT, Time.deltaTime));
         }
 
         StateChangedTimer += Time.deltaTime;
@@ -153,8 +203,15 @@ public class GameBox : MonoBehaviour
         MiddlePart.GetComponent<Image>().color = BoxColor;
     }
 
-    public void Open()
+    public void Open(bool skip = false)
     {
+        if(skip)
+        {
+            PreviousOpenValueGoal = OpenValueGoal;
+            OpenValueGoal  = 0.9f;
+            OpenValue  = 0.9f;
+            StateChangedTimer = StateChangeDuration;
+        }
         PreviousOpenValueGoal = OpenValueGoal;
         OpenValueGoal = 0.9f;
         StateChangeProgressSave = OpenValue/OpenValueGoal;
@@ -173,6 +230,20 @@ public class GameBox : MonoBehaviour
         StateChangeProgressSave = 1-OpenValue/OpenValueGoal;
         OpenValueGoal = 0;
         StateChangedTimer = 0f;
+    }
+
+    public void ForceStartTimer()
+    {
+        if(IsRunning) return;
+        StartUnix = DTO.UtcNow.ToUnixTimeSeconds();
+        StartPlaytime = game.TotalPlaytime;
+        IsRunning = true;
+    }
+
+    public void ForceStopTimer()
+    {
+        if(!IsRunning) return;
+        IsRunning = false;
     }
 
     public void ToggleOpenState()

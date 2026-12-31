@@ -25,7 +25,7 @@ public class SettingItemScript : MonoBehaviour
                 field.gameObject.SetActive(true);
                 ColorSelector.gameObject.SetActive(false);
 
-                field.contentType = TMP_InputField.ContentType.Name;
+                field.contentType = TMP_InputField.ContentType.Standard;
                 field.text = (string)setting.Value;
 
                 field.onSubmit.AddListener(txt =>

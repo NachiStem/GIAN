@@ -111,6 +111,7 @@ public class SaveManager : MonoBehaviour
 
     public static string GetGameInfo(GameStruct game, bool IgnorePersonalNotes = false)
     {
+        if(string.IsNullOrEmpty(game.DisplayName)) game.DisplayName = "Unnamed";
         string sep = "-";
         string final_sep = "";
         for(int i = 0; i < game.DisplayName.Length*1.5f; i++)
@@ -381,6 +382,9 @@ public class GameStruct
     public string DiskImagePath;
     public string DisplayName;
 
+    public bool OnDifferentDevice = false;
+    public string ProcessName;
+
     public float TotalPlaytime;
     
     public int Note
@@ -389,7 +393,7 @@ public class GameStruct
         set => m_Note = Mathf.Clamp(value, 0, 11);
     }
 
-    public string PersonalNotes;
+    public string PersonalNotes = "";
 
     private int m_Note;
 }

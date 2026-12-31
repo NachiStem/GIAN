@@ -8,6 +8,7 @@ public class CoverHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     
     public void OnPointerClick(PointerEventData eventData)
     {
+        if(eventData.button != PointerEventData.InputButton.Left) return;
         if(Menu.main.Selected != game)
             Menu.main.Selected = game;
     }
