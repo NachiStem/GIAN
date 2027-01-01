@@ -118,17 +118,28 @@ public class GameBox : MonoBehaviour
         {
             if(id == 0)
                 ProcessesRefreshTime += Time.deltaTime;
-            if(ProcessesRefreshTime >= 10 + id*2 || processes is null)
+            if(ProcessesRefreshTime >= 10 + id*2)
             {
                 processes = Process.GetProcessesByName(game.ProcessName);
+                
                 if(id == Next_ID-1)
                     ProcessesRefreshTime = 0;
             }
-
-            bool RunningNow = processes.Length > 0 && processes[0].MainWindowHandle != IntPtr.Zero;
+            
+            bool haswindow = false;
+            if(processes is not null)
+                foreach(Process p in processes)
+                {
+                    if(p.MainWindowHandle != IntPtr.Zero)
+                    {
+                        haswindow = true;
+                        break;
+                    }
+                }
+            bool RunningNow = haswindow;
             if(IsRunning)
             {
-                print($"{game.ProcessName} is running");
+                // print($"{game.ProcessName} is running");
                 if(RunningNow)
                     game.TotalPlaytime = StartPlaytime + (unix-StartUnix);
                 if(!RunningNow)

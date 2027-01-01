@@ -5,7 +5,6 @@ using System.Linq;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem.Interactions;
 
 #region SaveManager Class
 public class SaveManager : MonoBehaviour
@@ -52,7 +51,7 @@ public class SaveManager : MonoBehaviour
     {
         try
         {
-            print(LoadedSave.ConvertToString());
+            // print(LoadedSave.ConvertToString());
             CreateSaveFileIfDoesntExist();
             string content = JsonConvert.SerializeObject(LoadedSave.ToLight(), Formatting.Indented);
             File.WriteAllText(FilePath, content);

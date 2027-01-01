@@ -57,7 +57,7 @@ public class Menu : MonoBehaviour
         "SystemSettings",
         "ApplicationFrameHost"
     };
-    public static Process[] Processes => Process.GetProcesses().Where(p => p.MainWindowHandle != IntPtr.Zero && !WindowsDefault.Contains(p.ProcessName)).ToArray();
+    public static Process[] Processes => Process.GetProcesses().Where(p => p.MainWindowHandle != IntPtr.Zero && !WindowsDefault.Contains(p.ProcessName) && p.ProcessName != Application.productName).ToArray();
 
 
     [SerializeField] private GameBox BoxPrefab;
@@ -229,7 +229,7 @@ public class Menu : MonoBehaviour
         };
         AddGame.transform.SetParent(UICanvas);
         
-        print(Application.version);
+        // print(Application.version);
         BlackScreen.transform.SetAsFirstSibling();
         BlackScreen.gameObject.SetActive(false);
         // SaveManager.Save();
@@ -585,8 +585,8 @@ public class Menu : MonoBehaviour
 
     void SetText()
     {
-        GameInfoText.text = SaveManager.GetGameInfo(Selected.game);
-        if(Selected)
+        GameInfoText.text = SaveManager.GetGameInfo(Selected.game, EditingNotes);
+        if(Selected && !EditingNotes)
             stars.Note = Selected.game.Note-1;
     }
 
