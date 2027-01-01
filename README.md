@@ -72,7 +72,7 @@ Run it and follow the instructions. If you want a shortcut to the app, do the fo
 ### You may not:
 - Redistribute a modified version of my work.
 - Redistribute my work without giving me all the credit.
-- Give ANY part of my source code to AI.
+- Give ANY part of my source code to ANY AI.
 
 ### How to credit me
 - Say 'I took part of NachiStem's "GIAN" project' (<u>At least</u>) or include my name ("NachiStem") in the list of contributors to your project (if you don't have one do the first option).
