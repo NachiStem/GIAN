@@ -158,7 +158,7 @@ public class Menu : MonoBehaviour
                 return;
             }
             SetText();
-            BlackScreen.gameObject.SetActive(true);
+            SetActive(BlackScreen.gameObject, true);
             BSAlphaGoal = 0.7f;
             GITAlphaGoal = 1f;
             BlackScreen.color = new(0, 0, 0, 0);
@@ -206,8 +206,7 @@ public class Menu : MonoBehaviour
         foreach(GameStruct game in SaveManager.LoadedSave.games)
         {
             GameBox newbox = Instantiate(BoxPrefab);
-            if(!newbox.gameObject.activeSelf)
-                newbox.gameObject.SetActive(true);
+            SetActive(newbox.gameObject, true);
             newbox.game = game;
             newbox.SetSizeX(BoxSizeX);
             Vector2 size = newbox.UnwakenRectTransform.rect.size;
@@ -231,7 +230,7 @@ public class Menu : MonoBehaviour
         
         // print(Application.version);
         BlackScreen.transform.SetAsFirstSibling();
-        BlackScreen.gameObject.SetActive(false);
+        SetActive(BlackScreen.gameObject, false);
         // SaveManager.Save();
 
         // Screen.SetResolution(1920, 1080, false);
@@ -316,12 +315,13 @@ public class Menu : MonoBehaviour
             if(CurrentGameAddStep == GameCreationStep.ChoosingName)
             {
                 GameStruct AddedGame = AddGame.game;
+                AddedGame.TotalPlaytime = 0;
+                AddedGame.DisplayName = GameNameInput.text;
                     
                 
                 
                 GameBox newbox = Instantiate(BoxPrefab);
-                if(!newbox.gameObject.activeSelf)
-                    newbox.gameObject.SetActive(true);
+                SetActive(newbox.gameObject, true);
                 newbox.game = AddedGame;
                 newbox.SetSizeX(BoxSizeX);
                 Vector2 size = newbox.UnwakenRectTransform.rect.size;
@@ -386,7 +386,7 @@ public class Menu : MonoBehaviour
         GameInfoText.color = new(1, 1, 1, Lerp(GameInfoText.color.a, GITAlphaGoal, GameBoxLerpT, Time.deltaTime));
         if(BlackScreen.color.a == BSAlphaGoal && BSAlphaGoal == 0)
         {
-            BlackScreen.gameObject.SetActive(false);
+            SetActive(BlackScreen.gameObject, false);
         }
         Vector2 txtpos = GameInfoText.rectTransform.position;
         if(Selected == AddGame)
@@ -420,8 +420,11 @@ public class Menu : MonoBehaviour
                     GameInfoText.text = "New Game\nThe game you want to add must be running to detect it and assign it, unless it's on another device. I can't magically detect games running on devices I don't even know exist, suprisingly.\n\nFirst, select a cover image (You can also leave it blank) (Not implemented yet, just click next):";
                     Next.transform.position = new(zero + ChooseImageRect.rect.width, txtpos.y - GameInfoText.textBounds.size.y/2 - NextRectT.rect.height/2 - 20);
                     ChooseImage.transform.position = new(zero + ChooseImageRect.rect.width/2, Next.transform.position.y);
-                    ProcessesDropdown.transform.position = new(Screen.width*2, Screen.height*2);
-                    GameNameInput.transform.position = ProcessesDropdown.transform.position;
+                    SetActive(ChooseImage.gameObject, true);
+                    SetActive(ProcessesDropdown.gameObject, false);
+                    SetActive(GameNameInput.gameObject, false);
+                    GameNameInput.text = "";
+                    ProcessesDropdown.value = 0;
                     break;
                 case GameCreationStep.ProgramSelection:
                     AddGame.rectTransform.position = new(Lerp(pos.x, ScaleForWidth(CenterPos.x), GameBoxLerpT, Time.deltaTime), Lerp(pos.y, ScaleForHeight(CenterPos.y) + halfsizey*1.5f, GameBoxLerpT, Time.deltaTime));
@@ -431,55 +434,67 @@ public class Menu : MonoBehaviour
                     
                     
                     Next.transform.position = new(zero + ProcessesRect.rect.width, txtpos.y - GameInfoText.textBounds.size.y/2 - NextRectT.rect.height/2 - 20);
+                    SetActive(ProcessesDropdown.gameObject, true);
                     ProcessesDropdown.transform.position = new(zero, Next.transform.position.y);
                     if(ProcessesDropdown.options.Count-1 != Processes.Length)
                     {
                         RefreshProcessesDD();
                         // print($"Refreshed Processes! {ProcessesDropdown.options.Count} {Processes.Length}");
                     }
-                    ChooseImageRect.position = new(Screen.width*2, Screen.height*2);
-                    GameNameInput.transform.position = ChooseImageRect.position;
+                    
+                    SetActive(ChooseImage.gameObject, false);
+                    SetActive(GameNameInput.gameObject, false);
 
                     AddGame.game.DisplayName = ProcessesDropdown.options[ProcessesDropdown.value].text;
                     AddGame.game.ProcessName = ProcessesDropdown.options[ProcessesDropdown.value].text;
                     AddGame.game.OnDifferentDevice = ProcessesDropdown.value == 0;
                     break;
                 case GameCreationStep.ChoosingName:
+                    SetActive(GameNameInput.gameObject, true);
                     if(!GameNameInput.interactable)
                         GameNameInput.interactable = true;
                     RectTransform GameNameRect = GameNameInput.GetComponent<RectTransform>();
                     GameInfoText.text = "New Game\nAnd finally, choose a display name.";
                     NextText.text = "Finish";
                     Next.transform.position = new(zero + GameNameRect.rect.width, txtpos.y - GameInfoText.textBounds.size.y/2 - NextRectT.rect.height/2 - 20);
-                    ProcessesRect.transform.position = new(Screen.width*2, Screen.height*2);
+                    if(ProcessesDropdown.gameObject.activeSelf)
+                    {
+                        SetActive(ProcessesDropdown.gameObject, false);
+                    }
                     GameNameInput.transform.position = new(zero, Next.transform.position.y);
 
                     break;
             }
         }
-        else if(Selected)
-        {
-            if(Selected.game.TotalPlaytime != SelectedPreviousPlaytime)
-            {
-                SetText();
-                SelectedPreviousPlaytime = Selected.game.TotalPlaytime;
-            }
-            if(GameNameInput.interactable)
-                GameNameInput.interactable = false;
-            RotationGoal = BackArroRotation;
-            Selected.SetSizeX(Lerp(Selected.rectTransform.rect.width, ScaleForWidth(CenterSizeX), GameBoxLerpT, Time.deltaTime));
-            Vector2 pos = Selected.rectTransform.position;
-            float halfsizey = Selected.rectTransform.rect.height/2;
-            Selected.rectTransform.position = new(Lerp(pos.x, ScaleForWidth(CenterPos.x), GameBoxLerpT, Time.deltaTime), Lerp(pos.y, ScaleForHeight(CenterPos.y) + halfsizey*1.5f, GameBoxLerpT, Time.deltaTime));
-            
-            Vector3 add = new(Selected.rect.width*1.25f, 0);
-            GameInfoText.rectTransform.position = LerpVector3(GameInfoText.rectTransform.position, Selected.rectTransform.position + add, GameBoxLerpT, Time.deltaTime);
-        }
         else
         {
-            RotationGoal = CogWheelRotation;
-            Vector3 pos = GameInfoText.rectTransform.position;
-            GameInfoText.rectTransform.position = LerpVector3(pos, new(Screen.width*1.25f, Screen.height/2), GameBoxLerpT, Time.deltaTime);
+            SetActive(GameNameInput.gameObject, false);
+            SetActive(ChooseImage.gameObject, false);
+            SetActive(ProcessesDropdown.gameObject, false);
+            if(Selected)
+            {
+                if(Selected.game.TotalPlaytime != SelectedPreviousPlaytime)
+                {
+                    SetText();
+                    SelectedPreviousPlaytime = Selected.game.TotalPlaytime;
+                }
+                if(GameNameInput.interactable)
+                    GameNameInput.interactable = false;
+                RotationGoal = BackArroRotation;
+                Selected.SetSizeX(Lerp(Selected.rectTransform.rect.width, ScaleForWidth(CenterSizeX), GameBoxLerpT, Time.deltaTime));
+                Vector2 pos = Selected.rectTransform.position;
+                float halfsizey = Selected.rectTransform.rect.height/2;
+                Selected.rectTransform.position = new(Lerp(pos.x, ScaleForWidth(CenterPos.x), GameBoxLerpT, Time.deltaTime), Lerp(pos.y, ScaleForHeight(CenterPos.y) + halfsizey*1.5f, GameBoxLerpT, Time.deltaTime));
+                
+                Vector3 add = new(Selected.rect.width*1.25f, 0);
+                GameInfoText.rectTransform.position = LerpVector3(GameInfoText.rectTransform.position, Selected.rectTransform.position + add, GameBoxLerpT, Time.deltaTime);
+            }
+            else
+            {
+                RotationGoal = CogWheelRotation;
+                Vector3 pos = GameInfoText.rectTransform.position;
+                GameInfoText.rectTransform.position = LerpVector3(pos, new(Screen.width*1.25f, Screen.height/2), GameBoxLerpT, Time.deltaTime);
+            }
         }
         GameInfoText.rectTransform.sizeDelta = new(Screen.width - GameInfoText.rectTransform.position.x, Screen.height);
         
@@ -497,15 +512,15 @@ public class Menu : MonoBehaviour
         if(SettingsTransitionCurrentX > Screen.width/2 - SettingsTransitionScreen.rectTransform.rect.width/2)
         {
             SettingsBackground.transform.SetAsLastSibling();
-            SettingsScrollView.gameObject.SetActive(true);
+            SetActive(SettingsScrollView.gameObject, true);
         } else
         {
             SettingsBackground.transform.SetAsFirstSibling();
-            SettingsScrollView.gameObject.SetActive(false);
+            SetActive(SettingsScrollView.gameObject, false);
         }
         if(EditingNotes)
         {
-            StartTimerButton.transform.position = new(Screen.width*2, Screen.height*2);
+            SetActive(StartTimerButton.gameObject, false);
             RectTransform doneRectT = DoneButton.GetComponent<RectTransform>();
             RectTransform inputRectT = PersonalNotesInput.GetComponent<RectTransform>();
             EditNotesButton.transform.position = new(Screen.width/2, Screen.height/2);
@@ -517,12 +532,13 @@ public class Menu : MonoBehaviour
             inputRectT.sizeDelta = new(GameInfoText.rectTransform.rect.width, Mathf.Clamp(PersonalNotesInput.textComponent.textBounds.size.y + PersonalNotesInput.pointSize, PersonalNotesInput.pointSize*3, Screen.height - txtpos.y - GameInfoText.textBounds.size.y));
             PersonalNotesInput.transform.position = new(txtpos.x + inputRectT.sizeDelta.x/2, txtpos.y - GameInfoText.textBounds.size.y/2 - inputRectT.rect.height/2);
             PersonalNotesInput.transform.localScale = new(1, 1, 1);
+            SetActive(PersonalNotesInput.gameObject, true);
 
             doneRectT.position = new(inputRectT.position.x, Mathf.Max(inputRectT.position.y-inputRectT.sizeDelta.y, doneRectT.rect.height/2 + 20));
         }
         else if(Selected != AddGame)
         {
-            Next.transform.position = new(Screen.width*2, Screen.height*2);
+            SetActive(Next.gameObject, false);
             ChooseImage.transform.position = Next.transform.position;
             ProcessesDropdown.transform.position = Next.transform.position;
             GameNameInput.transform.position = Next.transform.position;
@@ -534,12 +550,12 @@ public class Menu : MonoBehaviour
             RectTransform btnRectT = EditNotesButton.GetComponent<RectTransform>();
             EditNotesButton.transform.position = new(txtpos.x + btnRectT.rect.width/2, Mathf.Max(txtpos.y - GameInfoText.textBounds.size.y/2 - btnRectT.rect.height/2 - 20, btnRectT.rect.height/2 + 20));
             btnRectT.sizeDelta = ENBInitialSize;
-            PersonalNotesInput.transform.position = new(Screen.width*2, Screen.height*2);
-            PersonalNotesInput.transform.localScale = new();
-
-            DoneButton.transform.position = new(Screen.width*2, Screen.height*2);
+            SetActive(PersonalNotesInput.gameObject, false);
+            
+            SetActive(DoneButton.gameObject, false);
             if(Selected && Selected.game.OnDifferentDevice)
             {
+                SetActive(StartTimerButton.gameObject,  true);
                 StartTimerButton.transform.position = new(btnRectT.position.x + btnRectT.rect.width, btnRectT.position.y);
                 if(Selected.IsRunning)
                     StartTimerText.text = "Stop Timer";
@@ -547,8 +563,9 @@ public class Menu : MonoBehaviour
                     StartTimerText.text = "Start Timer";
             }
             else
-                StartTimerButton.transform.position = new(Screen.width*2, Screen.height*2);
-        }
+                SetActive(StartTimerButton.gameObject, false);
+        } else
+            SetActive(Next.gameObject, true);
 
         EditNotesButton.transform.SetAsLastSibling();
         DoneButton.transform.SetAsLastSibling();
@@ -697,6 +714,12 @@ public class Menu : MonoBehaviour
     public static float GetShelfY(int i)
     {
         return ScaleForHeight(GetInitialBoxY(i*5))  - GameBox.GetSizeY(ScaleForWidth(BoxSizeX))/2;
+    }
+
+    public void SetActive(GameObject obj, bool value)
+    {
+        if(obj.activeSelf != value)
+            obj.SetActive(value);
     }
     #region ###
     #endregion

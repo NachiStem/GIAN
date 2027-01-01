@@ -15,7 +15,7 @@ public class UpdateManager : MonoBehaviour
         StartCoroutine(GetLatestVersionInfo());
     }
 
-
+    private float RemoveCharTime = 0f;
     IEnumerator GetLatestVersionInfo()
     {
         UnityWebRequest www = UnityWebRequest.Get("https://api.github.com/repos/NachiStem/GIAN/releases/latest");
@@ -34,7 +34,7 @@ public class UpdateManager : MonoBehaviour
 
             if(name.ToString() != Application.version)
             {
-                notiftext.text = "Hey! I noticed your version doesn't match the latest version available. You should consider running the installer script to update it!";
+                notiftext.text = "Hey! Noticed your version doesn't match the latest. Meaning an update is probably available.";
             }
             else
             {
@@ -44,6 +44,7 @@ public class UpdateManager : MonoBehaviour
         notiftext.ForceMeshUpdate();
         notification.rectTransform.sizeDelta = new(notiftext.bounds.size.x, notification.rectTransform.sizeDelta.y);
         www.Dispose();
+        RemoveCharTime = 1.5f/notiftext.text.Length;
         // I HATE IT I HATE IT I HATE IT I HATE IT I HATE IT I HATE IT I HATE IT I HATE IT I FUCKING HATE THIS FEEELING
         // I think I'm tired.
         // 1/1/27 12:43am
@@ -57,7 +58,7 @@ public class UpdateManager : MonoBehaviour
         if(done) return;
         notification.transform.position = new(20, 20);
         notification.rectTransform.sizeDelta = new(notiftext.bounds.size.x + 40, notification.rectTransform.sizeDelta.y);
-        if(t > 5 && t2 >= 0.05f)
+        if(t > 5 && t2 >= RemoveCharTime)
         {
             t2 = 0f;
             if(notiftext.text.Length > 0)

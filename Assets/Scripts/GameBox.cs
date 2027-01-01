@@ -4,6 +4,7 @@ using System.IO;
 using DTO = System.DateTimeOffset;
 using Process = System.Diagnostics.Process;
 using IntPtr = System.IntPtr;
+using System.Data.Common;
 
 [RequireComponent(typeof(Image))]
 [RequireComponent(typeof(AudioSource), typeof(SpriteRenderer), typeof(RectTransform))]
@@ -107,23 +108,26 @@ public class GameBox : MonoBehaviour
 
         CoverImage.sprite = Sprite.Create(CoverTexture, new(0, 0, CoverTexture.width, CoverTexture.height), new(0, 0));
         MiddlePart.gameObject.SetActive(false);
+
+        RefreshDuration = id*0.5f;
     }
     
-    private static float ProcessesRefreshTime = 0;
+    private float ProcessesRefreshTime = 0;
+    private float RefreshDuration;
+    private const float FinalRefreshDuration = 5;
     private Process[] processes;
     void Update()
     {
-        long unix = DTO.UtcNow.ToUnixTimeSeconds();
+        long unix = DTO.Now.ToUnixTimeSeconds();
         if(!game.OnDifferentDevice && !string.IsNullOrEmpty(game.ProcessName))
         {
-            if(id == 0)
-                ProcessesRefreshTime += Time.deltaTime;
-            if(ProcessesRefreshTime >= 10 + id*2)
+            ProcessesRefreshTime += Time.deltaTime;
+            if(ProcessesRefreshTime >= RefreshDuration)
             {
+                ProcessesRefreshTime = 0;
+                RefreshDuration = FinalRefreshDuration;
+                // print($"Refreshed ({id})");
                 processes = Process.GetProcessesByName(game.ProcessName);
-                
-                if(id == Next_ID-1)
-                    ProcessesRefreshTime = 0;
             }
             
             bool haswindow = false;

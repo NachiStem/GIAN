@@ -384,7 +384,7 @@ public class GameStruct
     public bool OnDifferentDevice = false;
     public string ProcessName;
 
-    public float TotalPlaytime;
+    public float TotalPlaytime = 0;
     
     public int Note
     {
