@@ -200,6 +200,7 @@ public class Menu : MonoBehaviour
     #region void Start()
     void Start()
     {
+        Application.runInBackground = true;
         UICanvas = GameObject.FindGameObjectWithTag("UICanvas").transform;
         SaveManager.LoadSave();
         int i = 0;
@@ -237,6 +238,7 @@ public class Menu : MonoBehaviour
 
         EditNotesButton.onClick.AddListener(() =>
         {
+            SetActive(PersonalNotesInput.gameObject, true);
             EditingNotes = true;
             GameInfoText.text = SaveManager.GetGameInfo(Selected.game, true);
             PersonalNotesInput.ActivateInputField();
@@ -373,6 +375,13 @@ public class Menu : MonoBehaviour
     #region void Update()
     void Update()
     {
+        if(Application.isFocused)
+        {
+            Application.targetFrameRate = Mathf.RoundToInt((float)Screen.mainWindowDisplayInfo.refreshRate.value);
+            print($"{Application.targetFrameRate} | {Screen.mainWindowDisplayInfo.refreshRate.value}");
+        }
+        else
+            Application.targetFrameRate = 5; // Lower the frame rate when unfocused to save resources.
         CurrentAbsRotation = Lerp(CurrentAbsRotation, RotationGoal, 0.01f, Time.deltaTime);
         if(CurrentAbsRotation > BackArroRotation/2)
             SettingsImage.sprite = BackArrow;
@@ -521,6 +530,8 @@ public class Menu : MonoBehaviour
         if(EditingNotes)
         {
             SetActive(StartTimerButton.gameObject, false);
+            SetActive(PersonalNotesInput.gameObject, true);
+            SetActive(DoneButton.gameObject, true);
             RectTransform doneRectT = DoneButton.GetComponent<RectTransform>();
             RectTransform inputRectT = PersonalNotesInput.GetComponent<RectTransform>();
             EditNotesButton.transform.position = new(Screen.width/2, Screen.height/2);
@@ -532,7 +543,6 @@ public class Menu : MonoBehaviour
             inputRectT.sizeDelta = new(GameInfoText.rectTransform.rect.width, Mathf.Clamp(PersonalNotesInput.textComponent.textBounds.size.y + PersonalNotesInput.pointSize, PersonalNotesInput.pointSize*3, Screen.height - txtpos.y - GameInfoText.textBounds.size.y));
             PersonalNotesInput.transform.position = new(txtpos.x + inputRectT.sizeDelta.x/2, txtpos.y - GameInfoText.textBounds.size.y/2 - inputRectT.rect.height/2);
             PersonalNotesInput.transform.localScale = new(1, 1, 1);
-            SetActive(PersonalNotesInput.gameObject, true);
 
             doneRectT.position = new(inputRectT.position.x, Mathf.Max(inputRectT.position.y-inputRectT.sizeDelta.y, doneRectT.rect.height/2 + 20));
         }
