@@ -377,6 +377,8 @@ public class Menu : MonoBehaviour
     {
         if(Application.isFocused)
         {
+            if(QualitySettings.vSyncCount != 0)
+                QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = Mathf.RoundToInt((float)Screen.mainWindowDisplayInfo.refreshRate.value);
             print($"{Application.targetFrameRate} | {Screen.mainWindowDisplayInfo.refreshRate.value}");
         }
